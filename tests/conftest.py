@@ -107,3 +107,25 @@ def create_task(tasks, student_id, subject_id, deadline=FRIDAY_10AM, reminder=Tr
         "deadline": deadline.isoformat(), "reminder_enabled": reminder,
     })
     return [task for task in tasks.get_tasks(student_id) if task["title"] == title][-1]
+
+
+# --- Study sessions and reminders (Ameen) ------------------------------------
+
+@pytest.fixture
+def schedule(db):
+    from backend.repositories.session_repository import SessionRepository
+    from backend.repositories.subject_repository import SubjectRepository
+    from backend.repositories.task_repository import TaskRepository
+    from backend.services.schedule_service import ScheduleService
+    return ScheduleService(SessionRepository(db), SubjectRepository(db), TaskRepository(db))
+
+
+@pytest.fixture
+def reminders(db, clock, tasks):
+    """ReminderService, subscribed to the tasks fixture like the real composition root does."""
+    from backend.repositories.reminder_repository import ReminderRepository
+    from backend.repositories.task_repository import TaskRepository
+    from backend.services.reminder_service import ReminderService
+    service = ReminderService(TaskRepository(db), ReminderRepository(db), clock)
+    tasks.subscribe(service)
+    return service
