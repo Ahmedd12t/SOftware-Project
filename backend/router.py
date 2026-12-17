@@ -25,7 +25,7 @@ class Router:
     def dispatch(self, request):
         """Find the handler, check sign-in, run housekeeping, and call the handler."""
         parts = [part for part in request.route.strip("/").split("/") if part]
-        if not parts:
+        if not parts or len(parts) > 3:
             raise NotFoundError("Not found.")
         resource = parts[0]
         with_id = len(parts) > 1
