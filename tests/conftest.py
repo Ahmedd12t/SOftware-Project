@@ -70,3 +70,40 @@ def create_student(auth, email="sara@example.com", name="Sara"):
 @pytest.fixture
 def student(auth):
     return create_student(auth)
+
+
+# --- Subjects and tasks (Ahmed) ----------------------------------------------
+
+@pytest.fixture
+def subjects(db):
+    from backend.repositories.subject_repository import SubjectRepository
+    from backend.services.subject_service import SubjectService
+    return SubjectService(SubjectRepository(db))
+
+
+def create_subject(subjects, student_id, name="Mathematics"):
+    """Add a subject and return its ID."""
+    subjects.add_subject(student_id, name)
+    return next(s["id"] for s in subjects.get_subjects(student_id) if s["name"] == name)
+
+
+@pytest.fixture
+def subject_id(subjects, student):
+    return create_subject(subjects, student["id"])
+
+
+@pytest.fixture
+def tasks(db, clock):
+    from backend.repositories.subject_repository import SubjectRepository
+    from backend.repositories.task_repository import TaskRepository
+    from backend.services.task_service import TaskService
+    return TaskService(TaskRepository(db), SubjectRepository(db), clock)
+
+
+def create_task(tasks, student_id, subject_id, deadline=FRIDAY_10AM, reminder=True, title="Maths exam"):
+    """Add an exam task and return its row."""
+    tasks.validate_and_create_task(student_id, {
+        "title": title, "subject_id": subject_id, "kind": "Exam", "priority": "High",
+        "deadline": deadline.isoformat(), "reminder_enabled": reminder,
+    })
+    return [task for task in tasks.get_tasks(student_id) if task["title"] == title][-1]
