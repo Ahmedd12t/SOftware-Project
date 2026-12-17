@@ -48,3 +48,25 @@ def db(tmp_path):
     database.create_schema()
     yield database
     database.connection.close()
+
+
+# --- Accounts (Alaa) ---------------------------------------------------------
+
+@pytest.fixture
+def auth(db, clock):
+    from backend.repositories.login_repository import LoginRepository
+    from backend.repositories.user_repository import UserRepository
+    from backend.services.auth_service import AuthService
+    from backend.services.password_hasher import PasswordHasher
+    return AuthService(UserRepository(db), LoginRepository(db), PasswordHasher(), clock)
+
+
+def create_student(auth, email="sara@example.com", name="Sara"):
+    """Register a student and return their account row."""
+    auth.register(name, email, TEST_PASSWORD)
+    return auth.users.find_by_email(email)
+
+
+@pytest.fixture
+def student(auth):
+    return create_student(auth)
