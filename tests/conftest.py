@@ -139,3 +139,36 @@ def progress(db):
     from backend.repositories.task_repository import TaskRepository
     from backend.services.progress_service import ProgressService
     return ProgressService(TaskRepository(db), SessionRepository(db))
+
+
+# --- Whole server stack through the router (system tests) --------------------
+
+class ApiClient:
+    """Calls the API through the real router, keeping the sign-in token like a browser keeps its cookie."""
+
+    def __init__(self, db, clock):
+        self.db = db
+        self.clock = clock
+        self.token = ""
+
+    def call(self, method, route, body=None):
+        from backend.app import build_router
+        from backend.errors import AppError
+        from backend.http import Request
+        request = Request(method, route, body or {}, self.token)
+        try:
+            response = build_router(self.db, self.clock).dispatch(request)
+        except AppError as error:
+            return error.status, {"error": str(error)}
+        if response.cookie and response.cookie.startswith("session="):
+            self.token = response.cookie.split(";")[0].split("=", 1)[1]
+        return response.status, response.body
+
+    def sign_up_and_in(self, email="sara@example.com", password=TEST_PASSWORD):
+        self.call("POST", "register", {"name": "Sara", "email": email, "password": password})
+        return self.call("POST", "login", {"email": email, "password": password})
+
+
+@pytest.fixture
+def api(db, clock):
+    return ApiClient(db, clock)
