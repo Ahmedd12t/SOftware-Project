@@ -129,3 +129,13 @@ def reminders(db, clock, tasks):
     service = ReminderService(TaskRepository(db), ReminderRepository(db), clock)
     tasks.subscribe(service)
     return service
+
+
+# --- Progress (Rawaz) --------------------------------------------------------
+
+@pytest.fixture
+def progress(db):
+    from backend.repositories.session_repository import SessionRepository
+    from backend.repositories.task_repository import TaskRepository
+    from backend.services.progress_service import ProgressService
+    return ProgressService(TaskRepository(db), SessionRepository(db))
