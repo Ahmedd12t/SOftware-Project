@@ -27,13 +27,22 @@ class SubjectRepository:
             raise DuplicateRecordError("That subject already exists.") from None
 
     def has_linked_work(self, subject_id):
-        """Return True if any task or study session still refers to the subject."""
+        """Only active tasks and study sessions block subject deletion."""
         return self.db.fetch_one(
-            "SELECT 1 AS found FROM tasks WHERE subject_id = ? "
+            "SELECT 1 AS found FROM tasks WHERE subject_id = ? AND deleted = 0 "
             "UNION ALL SELECT 1 FROM study_sessions WHERE subject_id = ? LIMIT 1",
             (subject_id, subject_id),
         ) is not None
 
     def delete(self, subject_id, student_id):
-        """Delete one of the student's subjects."""
+        """Remove reminders and soft-deleted tasks before their parent subject."""
+        self.db.execute(
+            "DELETE FROM reminders WHERE user_id = ? AND task_id IN "
+            "(SELECT id FROM tasks WHERE subject_id = ? AND user_id = ? AND deleted = 1)",
+            (student_id, subject_id, student_id),
+        )
+        self.db.execute(
+            "DELETE FROM tasks WHERE subject_id = ? AND user_id = ? AND deleted = 1",
+            (subject_id, student_id),
+        )
         self.db.execute("DELETE FROM subjects WHERE id = ? AND user_id = ?", (subject_id, student_id))
