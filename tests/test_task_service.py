@@ -93,3 +93,16 @@ def test_another_student_cannot_change_my_task(auth, tasks, student, subject_id)
     other = create_student(auth, email="ali@example.com", name="Ali")
     with pytest.raises(NotFoundError):
         tasks.delete_task(other["id"], task["id"])
+
+
+def test_subject_whose_tasks_were_all_deleted_can_be_deleted(subjects, tasks, reminders, clock, student, subject_id):
+    """BUG-05: a deleted task and its reminder must not keep an empty subject alive."""
+    student_id = student["id"]
+    task = create_task(tasks, student_id, subject_id)
+    clock.set(FRIDAY_10AM)
+    assert reminders.issue_due(student_id) == 1
+    tasks.delete_task(student_id, task["id"])
+
+    subjects.delete_subject(student_id, subject_id)
+
+    assert subjects.get_subjects(student_id) == []
